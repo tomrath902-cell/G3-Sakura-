@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#120b12">
+<title>G3 Live</title>
+<style>
+:root{--bg:#120b12;--card:#21151f;--text:#f2f4f7;--mute:#8b95a3;--acc:#ff7aa8;--warn:#ffb340}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 32px;max-width:480px;margin:auto;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:20px}
+#status{color:var(--mute);font-size:14px;margin:6px 0 14px;min-height:20px}
+button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:14px;background:var(--card);color:var(--text);width:100%}
+#connect{background:var(--acc);color:#33061a}
+.cockpit{background:var(--card);border-radius:28px;padding:16px;margin:14px 0 8px}
+.top{text-shadow:0 0 6px #000,0 0 6px #000;display:flex;justify-content:space-between;color:var(--mute)}
+#mode{color:var(--acc);font-weight:700}
+.dial{position:relative;max-width:340px;margin:auto}
+.dial svg{display:block;width:100%;fill:none;stroke-width:10;stroke-linecap:round}
+.track{stroke:#2b323c}
+#arc{stroke:var(--acc);stroke-dasharray:0 100;transition:stroke-dasharray .25s;opacity:0}
+.speed{position:absolute;inset:22% 0 0;text-align:center}
+.speed b{display:block;font-size:104px;line-height:1;letter-spacing:-4px}
+.speed span{color:var(--mute)}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:4px 0 14px}
+.row3 small{display:block;color:var(--mute);font-size:12px}
+.row3 b{font-size:24px}
+.row3 i{font-style:normal;font-size:12px;color:var(--mute);margin-left:2px}
+.bar{height:10px;border-radius:5px;background:#2b323c;overflow:hidden;margin-bottom:6px}
+#fill{height:100%;width:0;background:var(--acc)}
+#full{background:#2b323c;margin-top:12px;padding:10px}
+body.full{display:flex;flex-direction:column;justify-content:center;min-height:100dvh}
+body.full>:not(.cockpit){display:none}
+body.full .cockpit{width:100%;background:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.two{grid-template-columns:repeat(2,1fr)}
+.tile{background:var(--card);border-radius:14px;padding:12px}
+.tile small{display:block;color:var(--mute);font-size:12px}
+.tile b{font-size:24px}
+.tile i{font-style:normal;font-size:13px;color:var(--mute);margin-left:2px}
+details{margin-top:14px;color:var(--mute);font-size:14px}
+input{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #2b323c;background:var(--card);color:var(--text);font:inherit}
+pre{white-space:pre-wrap;word-break:break-all;font-size:11px;max-height:220px;overflow:auto;margin:8px 0}
+details button{margin-top:6px}
+#sakura{position:fixed;inset:0;width:100%;height:100%;z-index:-1;opacity:.55;pointer-events:none}
+#petals{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+#petals i{position:absolute;top:-20px;width:10px;height:13px;background:#ffb7d0;border-radius:100% 0 100% 0;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(-70px,110vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){#petals{display:none}}
+body{background:radial-gradient(circle at 50% 35%,#2a1426,var(--bg) 70%) fixed}
+.tile{background:rgba(33,21,31,.82)}
+.cockpit{background:rgba(33,21,31,.6);border:1px solid rgba(255,122,168,.25)}
+.dial svg{overflow:visible}
+#arc{filter:drop-shadow(0 0 6px var(--acc))}
+.speed b{text-shadow:0 0 18px rgba(255,122,168,.55)}
+body.full #sakura{opacity:.9}
+body.full>#sakura{display:block}
+body.full>#petals{display:block}
+body.full .cockpit{border:0}
+.top{align-items:center}
+#mode{position:absolute;left:0;right:0;text-align:center;pointer-events:none}
+.top{position:relative}
+.pct{color:var(--text);font-size:22px}
+.speed em{font-style:normal}
+.quad{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin:4px 0 14px}
+.quad div{background:rgba(0,0,0,.28);border-radius:14px;padding:8px}
+.quad small{display:block;color:var(--mute);font-size:12px}
+.quad b{font-size:28px}
+.quad i{font-style:normal;font-size:13px;color:var(--mute);margin-left:2px}
+/* ab 30 km/h: alles rot */
+body.fast{--acc:#ff2222;--bg:#160303;background:radial-gradient(circle at 50% 35%,#4a0808,var(--bg) 70%) fixed}
+body.fast #sakura g[transform]{fill:#ff2b2b}
+body.fast #sakura circle{fill:#8f0000}
+body.fast #sakura g[stroke]{stroke:#6e1010}
+body.fast #petals i{background:#ff2b2b}
+body.fast .cockpit{background:rgba(50,6,6,.6);border-color:rgba(255,40,40,.45)}
+body.fast.full .cockpit{background:none}
+body.fast .tile{background:rgba(50,6,6,.82)}
+body.fast .speed b{text-shadow:0 0 18px rgba(255,40,40,.75)}
+body.fast #fill{background:var(--acc)!important}
+</style>
+</head>
+<body>
+<svg id="sakura" viewBox="0 0 390 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><path id="p" d="M0 0C-6-4-9-12-4-17L0-14L4-17C9-12 6-4 0 0Z"/></defs><g fill="none" stroke="#5a3a3f" stroke-linecap="round"><path d="M410 40Q300 50 190 120" stroke-width="9"/><path d="M310 62Q285 100 280 135" stroke-width="5"/><path d="M260 80Q220 40 150 35" stroke-width="4"/></g><g transform="translate(360 48) rotate(68) scale(0.58)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(339 35) rotate(4) scale(0.83)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(342 36) rotate(54) scale(0.60)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(275 59) rotate(7) scale(0.90)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(292 53) rotate(71) scale(0.67)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(281 56) rotate(39) scale(0.61)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(300 58) rotate(24) scale(0.87)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(240 76) rotate(26) scale(0.58)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(245 89) rotate(58) scale(0.72)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(181 108) rotate(10) scale(0.98)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(183 120) rotate(57) scale(0.74)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(194 105) rotate(21) scale(0.83)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(312 94) rotate(9) scale(1.08)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(299 110) rotate(44) scale(0.72)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(295 123) rotate(34) scale(1.01)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(299 109) rotate(39) scale(0.95)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(295 131) rotate(49) scale(0.80)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(276 149) rotate(14) scale(0.64)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(278 160) rotate(31) scale(0.62)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(290 164) rotate(57) scale(0.59)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(292 162) rotate(70) scale(0.79)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(307 193) rotate(48) scale(0.93)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(287 163) rotate(29) scale(0.68)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(299 178) rotate(0) scale(0.69)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(235 63) rotate(16) scale(0.73)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(246 75) rotate(6) scale(0.91)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(248 69) rotate(71) scale(1.03)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(203 32) rotate(7) scale(0.90)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(191 36) rotate(43) scale(0.64)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(191 29) rotate(12) scale(0.63)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(162 52) rotate(19) scale(0.89)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(170 33) rotate(15) scale(0.75)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(192 57) rotate(61) scale(0.81)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(164 25) rotate(33) scale(0.74)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(138 18) rotate(67) scale(1.07)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(137 37) rotate(67) scale(0.56)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(167 48) rotate(33) scale(0.93)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(145 23) rotate(68) scale(0.97)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g fill="none" stroke="#5a3a3f" stroke-linecap="round"><path d="M-20 760Q70 700 175 710" stroke-width="9"/><path d="M60 722Q60 660 20 615" stroke-width="5"/><path d="M110 712Q150 760 230 775" stroke-width="4"/></g><g transform="translate(29 720) rotate(24) scale(1.00)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(47 739) rotate(66) scale(0.67)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(30 713) rotate(35) scale(0.57)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(27 737) rotate(57) scale(1.08)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(100 710) rotate(29) scale(0.67)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(73 705) rotate(0) scale(0.89)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(98 710) rotate(15) scale(0.90)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(139 708) rotate(42) scale(0.65)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(140 726) rotate(51) scale(0.77)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(146 717) rotate(16) scale(0.64)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(117 724) rotate(18) scale(0.99)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(192 716) rotate(70) scale(0.74)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(162 693) rotate(13) scale(1.08)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(184 697) rotate(24) scale(1.09)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(158 700) rotate(41) scale(0.83)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(53 673) rotate(45) scale(1.05)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(62 698) rotate(64) scale(0.83)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(58 687) rotate(56) scale(0.56)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(60 696) rotate(18) scale(0.63)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(56 661) rotate(66) scale(0.73)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(50 669) rotate(71) scale(0.61)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(39 651) rotate(64) scale(0.97)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(50 668) rotate(56) scale(1.05)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(53 639) rotate(35) scale(0.66)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(36 647) rotate(31) scale(0.83)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(36 649) rotate(71) scale(1.06)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(48 623) rotate(56) scale(0.62)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(26 612) rotate(38) scale(0.67)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(34 603) rotate(46) scale(0.94)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(151 755) rotate(12) scale(0.67)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(151 726) rotate(28) scale(0.92)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(145 756) rotate(53) scale(0.77)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(160 763) rotate(70) scale(0.56)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(164 737) rotate(37) scale(0.73)" fill="#ffd3e2"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(183 741) rotate(29) scale(1.06)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(188 750) rotate(34) scale(0.98)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(208 779) rotate(33) scale(0.92)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(231 776) rotate(41) scale(0.82)" fill="#ffb7d0"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g><g transform="translate(222 786) rotate(9) scale(0.65)" fill="#ff9dbf"><use href="#p" transform="rotate(0)"/><use href="#p" transform="rotate(72)"/><use href="#p" transform="rotate(144)"/><use href="#p" transform="rotate(216)"/><use href="#p" transform="rotate(288)"/><circle r="3" fill="#e8588a"/></g></svg>
+<div id="petals" aria-hidden="true"><i style="left:4%;animation-duration:10s;animation-delay:-8s"></i><i style="left:12%;animation-duration:12s;animation-delay:-2s"></i><i style="left:35%;animation-duration:10s;animation-delay:-14s"></i><i style="left:3%;animation-duration:14s;animation-delay:-13s"></i><i style="left:36%;animation-duration:11s;animation-delay:-1s"></i><i style="left:69%;animation-duration:12s;animation-delay:-3s"></i><i style="left:22%;animation-duration:13s;animation-delay:-1s"></i><i style="left:25%;animation-duration:12s;animation-delay:-9s"></i><i style="left:82%;animation-duration:13s;animation-delay:-16s"></i><i style="left:28%;animation-duration:13s;animation-delay:-14s"></i><i style="left:66%;animation-duration:11s;animation-delay:-8s"></i><i style="left:46%;animation-duration:9s;animation-delay:-8s"></i></div>
+<header><h1>G3 Live</h1></header>
+<p id="status">Nicht verbunden</p>
+<button id="connect">Roller verbinden</button>
+
+<section class="cockpit">
+  <div class="top"><span id="clock"></span><span id="mode">–</span><span class="pct"><b id="soc">–</b> %</span></div>
+  <div class="dial">
+    <svg viewBox="0 0 200 170" aria-hidden="true"><path class="track" d="M36 150a85 85 0 1 1 128 0"/><path id="arc" d="M36 150a85 85 0 1 1 128 0" pathLength="100"/></svg>
+    <div class="speed"><b id="speed">–</b><span>km/h · max <em id="vmax">–</em></span></div>
+  </div>
+  <div class="quad">
+    <div><small id="wattLabel">Verbrauch</small><b id="watt">–</b><i>W</i></div>
+    <div><small>Spannung</small><b id="volt">–</b><i>V</i></div>
+    <div><small>Reichweite</small><b id="range">–</b><i>km</i></div>
+    <div><small>Trip Distance</small><b id="trip">0,0</b><i>km</i></div>
+  </div>
+  <div class="bar"><div id="fill"></div></div>
+  <button id="full">Vollbild-Cockpit</button>
+</section>
+<div class="grid two">
+  <div class="tile"><small>Strom</small><b id="amp">–</b><i>A</i></div>
+  <div class="tile"><small>Max. Verbrauch</small><b id="wmax">–</b><i>W</i></div>
+  <div class="tile"><small>Gesamtstrecke</small><b id="odo">–</b><i>km</i></div>
+  <div class="tile"><small>Temperatur Roller</small><b id="temp">–</b><i>°C</i></div>
+  <div class="tile"><small>Fahrzeit gesamt</small><b id="ride">–</b><i>h</i></div>
+</div>
+
+<details><summary>Hilfe und Diagnose</summary>
+<p>Segway-App ganz schließen. Beim ersten Verbinden kurz die Power-Taste am Roller drücken.</p>
+<input id="name" placeholder="Bluetooth-Name (nur falls nicht erkannt)">
+<button id="demo">Demo ansehen</button>
+<button id="forget">Kopplung vergessen</button>
+<button id="copy">Protokoll kopieren</button>
+<pre id="log"></pre>
+</details>
+
+<script>
+'use strict';
+/* Nur lesend: gesendet werden ausschliesslich Anmeldung (5B/5C/5D) und Lesen (01).
+   Protokollwissen aus den offenen Projekten NootNooot/segway-ninebot-ble,
+   HeckerHeckt/Ninebot-Max-G3-Firmware-Flasher, g3-connect und ha-ninebot. */
+const $ = id => document.getElementById(id);
+const UART = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+const RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const FW = Uint8Array.from('97cfb802844143de56002b3b34780a5d'.match(/../g), h => parseInt(h, 16));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const join = (...p) => Uint8Array.from(p.flatMap(a => Array.from(a)));
+const pad = a => { const b = new Uint8Array(16); b.set(a.slice(0, 16)); return b; };
+const xor = (a, b) => a.map((v, i) => v ^ b[i]);
+const logLines = [];
+function log(t) { logLines.push(new Date().toLocaleTimeString('de') + ' ' + t); if (logLines.length > 200) logLines.shift(); $('log').textContent = logLines.join('\n'); }
+const status = t => { $('status').textContent = t; };
+
+/* ---------- Verschluesselung ---------- */
+let key, auth = new Uint8Array(16), counter = 0, secure = false;
+async function setKey(a, b) {
+  const h = await crypto.subtle.digest('SHA-1', join(pad(a), pad(b)));
+  key = await crypto.subtle.importKey('raw', h.slice(0, 16), 'AES-CBC', false, ['encrypt']);
+}
+const aes = async block => new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv: new Uint8Array(16) }, key, block)).slice(0, 16);
+const nonce = c => join([c >>> 24, c >>> 16 & 255, c >>> 8 & 255, c & 255], auth.slice(0, 8), [0]);
+async function crypt(data, n) {
+  const out = new Uint8Array(data.length);
+  for (let o = 0, i = 1; o < data.length; o += 16, i++) out.set(xor(data.slice(o, o + 16), await aes(n ? join([1], n, [0, i]) : FW)), o);
+  return out;
+}
+async function tag(plain, n) {
+  let x = await aes(join([0x59], n, [0, plain.length - 3]));
+  x = await aes(xor(x, pad(plain.slice(0, 3))));
+  for (let i = 3; i < plain.length; i += 16) x = await aes(xor(x, pad(plain.slice(i, i + 16))));
+  return xor(x.slice(0, 4), (await aes(join([1], n, [0, 0]))).slice(0, 4));
+}
+const checksum = d => ~d.reduce((a, b) => a + b, 0) & 65535;
+async function seal(plain) {
+  const head = plain.slice(0, 3), body = plain.slice(3);
+  if (!secure) { const s = checksum(body); return join(head, await crypt(body), [0, 0, s & 255, s >> 8, 0, 0]); }
+  if (counter >= 65000) throw new Error('COUNTER');
+  const c = ++counter, n = nonce(c);
+  return join(head, await crypt(body, n), await tag(plain, n), [c >> 8, c & 255]);
+}
+let lastRx = -1;
+async function open(raw) {
+  const c = raw[raw.length - 2] << 8 | raw[raw.length - 1];
+  const head = raw.slice(0, 3), body = raw.slice(3, -6);
+  if (!c) {
+    if (secure) throw new Error('unverschlüsseltes Paket');
+    const p = await crypt(body), s = checksum(p);
+    if (raw[raw.length - 4] !== (s & 255) || raw[raw.length - 3] !== s >> 8) throw new Error('Prüfsumme falsch');
+    return join(head, p);
+  }
+  if (!secure || c <= lastRx) throw new Error('veraltetes Paket');
+  const n = nonce(c), plain = join(head, await crypt(body, n));
+  if ((await tag(plain, n)).some((v, i) => v !== raw[raw.length - 6 + i])) throw new Error('Signatur falsch');
+  lastRx = c; counter = Math.max(counter, c);
+  return plain;
+}
+
+/* ---------- Bluetooth ---------- */
+let device, writer, buf = new Uint8Array(), waiting = null, rxQueue = Promise.resolve(), running = false, bleBoard = 4, bmsBoard = null;
+
+function onData(e) {
+  const v = e.target.value;
+  buf = join(buf, new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+  const frames = [];
+  while (buf.length >= 3) {
+    if (buf[0] !== 0x5a || buf[1] !== 0xa5) { buf = buf.slice(1); continue; }
+    const len = buf[2] + 13;
+    if (buf.length < len) break;
+    frames.push(buf.slice(0, len)); buf = buf.slice(len);
+  }
+  for (const f of frames) rxQueue = rxQueue.then(async () => {
+    try {
+      const p = await open(f);
+      if (waiting && waiting.match(p)) waiting.done(p);
+    } catch (err) { log('Paket verworfen: ' + err.message); }
+  });
+}
+
+/* Sendet ein Paket (ggf. wiederholt) und wartet auf die passende Antwort. */
+async function request(board, cmd, index, data, match, timeout = 1500, repeat = 0) {
+  let result = null, fail = null;
+  const reply = new Promise(res => { waiting = { match, done: p => { waiting = null; result = p; res(); }, abort: res }; });
+  const deadline = Date.now() + timeout;
+  try {
+    do {
+      await rxQueue;
+      if (result) break;
+      const wire = await seal(join([0x5a, 0xa5, data.length, 0x3e, board, cmd, index], data));
+      if (writer.properties.writeWithoutResponse) await writer.writeValueWithoutResponse(wire);
+      else await writer.writeValue(wire);
+      const wait = repeat || deadline - Date.now();
+      await Promise.race([reply, sleep(Math.max(0, wait))]);
+    } while (!result && repeat && Date.now() < deadline && device.gatt.connected);
+  } catch (e) { fail = e; }
+  waiting = null;
+  if (fail) throw fail;
+  if (!result) throw new Error('keine Antwort');
+  return result;
+}
+
+async function read(board, reg, len = 2) {
+  const p = await request(board, 0x01, reg, [len], q => q[3] === board && q[5] === 0x04 && q[6] === reg, 900);
+  if (p.length - 7 < len) throw new Error('Antwort zu kurz');
+  return p.slice(7, 7 + len);
+}
+const u16 = d => d[0] | d[1] << 8;
+const s16 = d => u16(d) << 16 >> 16;
+const u32 = d => (u16(d) | u16(d.slice(2)) << 16) >>> 0;
+
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+  del: k => { try { localStorage.removeItem(k); } catch {} }
+};
+const storeKey = () => 'g3key:' + device.id;
+
+async function handshake(useStored) {
+  secure = false; counter = 0; lastRx = -1; buf = new Uint8Array(); auth = new Uint8Array(16);
+  const server = await device.gatt.connect();
+  const service = await server.getPrimaryService(UART);
+  writer = await service.getCharacteristic(RX);
+  const notify = await service.getCharacteristic(TX);
+  notify.removeEventListener('characteristicvaluechanged', onData);
+  notify.addEventListener('characteristicvaluechanged', onData);
+  await notify.startNotifications();
+
+  const name = new TextEncoder().encode($('name').value.trim() || device.name || '');
+  if (!name.length) throw new Error('Bluetooth-Name fehlt. Unter „Hilfe“ eintragen.');
+  await setKey(name, FW);
+  let pre;
+  for (const board of [0x04, 0x21]) {
+    try { pre = await request(board, 0x5b, 0, [], q => q[5] === 0x5b, 3000); bleBoard = board; break; } catch (e) { log('Handshake an ' + board + ': ' + e.message); }
+  }
+  if (!pre || pre.length < 37) throw new Error('Roller antwortet nicht. Segway-App schließen und neu versuchen.');
+  auth = pre.slice(7, 23);
+  const serial = pre.slice(23, 37);
+  secure = true; counter = 1;
+
+  const saved = useStored && store.get(storeKey());
+  let pass = saved ? Uint8Array.from(saved.match(/../g), h => parseInt(h, 16)) : null;
+  if (!pass) {
+    pass = crypto.getRandomValues(new Uint8Array(16));
+    await setKey(name, auth);
+    status('Jetzt kurz die Power-Taste am Roller drücken …');
+    try { await request(bleBoard, 0x5c, 0, pass, q => q[5] === 0x5c && q[6] === 1, 60000, 500); }
+    catch { throw new Error('Keine Bestätigung per Power-Taste erhalten.'); }
+  }
+  await setKey(pass, auth);
+  try { await request(bleBoard, 0x5d, 0, serial, q => q[5] === 0x5d && q[6] === 1, 6000, 500); }
+  catch (e) { if (saved) throw new Error('STALE'); throw new Error('Anmeldung abgelehnt.'); }
+  store.set(storeKey(), Array.from(pass, b => b.toString(16).padStart(2, '0')).join(''));
+  log('Angemeldet.');
+}
+
+async function connect() {
+  try { await handshake(true); }
+  catch (e) {
+    if (e.message !== 'STALE') throw e;
+    store.del(storeKey()); device.gatt.disconnect(); await sleep(1000);
+    await handshake(false);
+  }
+}
+
+/* Das Akku-Board hat je nach Modell eine andere Adresse: ausprobieren. */
+async function findBms() {
+  for (const b of [0x07, 0x22, 0x23]) {
+    try { if (u16(await read(b, 0x8c))) { log('Akku-Board 0x' + b.toString(16)); return b; } } catch {}
+  }
+  log('Akku-Board antwortet nicht: keine Volt/Watt-Werte.');
+  return null;
+}
+
+/* ---------- Anzeige ---------- */
+let vmax = 0, wmax = 0;
+const num = (v, d = 0) => v.toLocaleString('de', { minimumFractionDigits: d, maximumFractionDigits: d });
+const show = (id, v, d) => { $(id).textContent = v == null ? '–' : num(v, d); };
+let trip = 0, last = 0;
+function showSpeed(v) {
+  document.body.classList.toggle('fast', Math.round(v) >= 30);
+  show('speed', v); vmax = Math.max(vmax, v); show('vmax', vmax);
+  const pct = Math.min(100, v / 45 * 100);
+  $('arc').style.strokeDasharray = pct + ' 100'; $('arc').style.opacity = pct > 0 ? 1 : 0;
+  const now = Date.now();                       // Trip aus Tempo und Zeit berechnet
+  if (last && now - last < 3000) trip += v * (now - last) / 3600000;
+  last = now; show('trip', trip, 1);
+}
+function showSoc(v) { show('soc', v); $('fill').style.width = Math.min(100, v) + '%'; $('fill').style.background = v <= 20 ? 'var(--warn)' : 'var(--acc)'; }
+const clock = () => { $('clock').textContent = new Date().toLocaleTimeString('de', { hour: '2-digit', minute: '2-digit' }); };
+clock(); setInterval(clock, 5000);
+$('full').onclick = () => { const on = document.body.classList.toggle('full'); $('full').textContent = on ? 'Zurück' : 'Vollbild-Cockpit'; };
+function showPower(u, i) {
+  show('volt', u, 1); show('amp', Math.abs(i), 1);
+  const w = u * i, charging = w > 5;           // BMS: positiv = laden
+  $('wattLabel').textContent = charging ? 'Ladeleistung' : 'Verbrauch';
+  show('watt', Math.abs(w));
+  if (!charging) wmax = Math.max(wmax, -w);
+  show('wmax', wmax);
+}
+async function tryRead(fn) { try { await fn(); } catch (e) { if (e.message === 'COUNTER' || !device.gatt.connected) throw e; log('Lesen: ' + e.message); } }
+
+async function poll() {
+  bmsBoard = await findBms();
+  for (let n = 0; running; n++) {
+    await tryRead(async () => showSpeed(u16(await read(0x16, 0x57)) / 10));
+    if (bmsBoard != null) await tryRead(async () => showPower(u16(await read(bmsBoard, 0x8c)) / 100, s16(await read(bmsBoard, 0x8d)) / 100));
+    if (n % 5 === 0) await tryRead(async () => { const m = u16(await read(0x16, 0x5a)) & 255; $('mode').textContent = { 1: 'SCHIEBEN', 2: 'ECO', 3: 'SPORT', 5: 'DRIVE' }[m] || 'Modus ' + m; });
+    if (n % 20 === 0) {
+      await tryRead(async () => showSoc(u16(await read(0x16, 0x55))));
+      await tryRead(async () => show('range', u16(await read(0x16, 0x5f)) / 100, 1));
+      await tryRead(async () => show('odo', u32(await read(0x16, 0x62, 4)) / 10, 1));
+      await tryRead(async () => show('temp', s16(await read(0x16, 0x6b)) / 10, 1));
+      await tryRead(async () => show('ride', u32(await read(0x16, 0x66, 4)) / 3600, 1));
+    }
+    status('Verbunden mit ' + (device.name || 'Roller'));
+    await sleep(120);
+  }
+}
+
+async function session() {
+  while (running) {
+    try { await connect(); await poll(); }
+    catch (e) {
+      log('Fehler: ' + e.message);
+      if (!running) break;
+      // Sitzungszaehler voll: neu anmelden. Alles andere beendet die Sitzung.
+      if (e.message === 'COUNTER') { device.gatt.disconnect(); await sleep(1000); continue; }
+      status(device.gatt.connected ? e.message : 'Verbindung getrennt. ' + e.message);
+      break;
+    }
+  }
+  stop(false);
+}
+function stop(clear = true) {
+  running = false; waiting?.abort?.(); device?.gatt?.disconnect();
+  $('connect').textContent = 'Roller verbinden'; document.body.classList.remove('fast');
+  if (clear) status('Nicht verbunden');
+}
+
+$('connect').onclick = async () => {
+  if (running) return stop();
+  clearInterval(demoTimer);
+  if (!navigator.bluetooth) return status('Dieser Browser kann kein Bluetooth. iPhone: App „Bluefy“ nutzen. Android: Chrome.');
+  try {
+    device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [UART] });
+  } catch (e) { return status('Kein Gerät ausgewählt.'); }
+  running = true; $('connect').textContent = 'Trennen'; status('Verbinde …');
+  navigator.wakeLock?.request('screen').catch(() => {});
+  session();
+};
+
+let demoTimer;
+$('demo').onclick = () => {
+  if (running) return;
+  clearInterval(demoTimer);
+  vmax = wmax = 0;
+  status('DEMO – keine echten Werte');
+  let t = 0;
+  const tick = () => { t += .25; const v = 27 + 12 * Math.sin(t / 3); showSpeed(v); showPower(50.8 - v / 30, -(3 + v / 4)); showSoc(76); $('mode').textContent = 'DEMO'; show('range', 41.3, 1); show('odo', 512.6, 1); show('temp', 14.5, 1); show('ride', 28.4, 1); };
+  tick(); demoTimer = setInterval(tick, 500);
+};
+$('forget').onclick = () => { if (device) { store.del(storeKey()); status('Kopplung vergessen.'); } };
+$('copy').onclick = () => navigator.clipboard.writeText(logLines.join('\n'));
+</script>
+</body>
+</html>
